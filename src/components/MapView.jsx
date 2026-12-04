@@ -74,6 +74,7 @@ export default function MapView({
   selectionMode,
   onPickLocation,
   onDeletePothole,
+  onOpenPhoto,
   flyTarget,
 }) {
   const initialCenter = useMemo(() => {
@@ -125,9 +126,52 @@ export default function MapView({
         const meta = getSeverityMeta(p.severity);
         return (
           <Marker key={p.id} position={[p.latitude, p.longitude]} icon={potholeIcon(p.severity)}>
-            <Popup>
+            <Popup minWidth={250} maxWidth={280}>
               <div className="pothole-popup">
-                <div className="pothole-popup__title">Pothole</div>
+                {p.photo ? (
+                  <button
+                    type="button"
+                    className="pothole-popup__photo"
+                    onClick={() => onOpenPhoto && onOpenPhoto(p)}
+                    title="Click to enlarge"
+                  >
+                    <img src={p.photo} alt={`Pothole on ${p.roadName || 'road'}`} loading="lazy" />
+                    <span className="pothole-popup__zoom">⤢ Enlarge</span>
+                  </button>
+                ) : (
+                  <div className="pothole-popup__nophoto">No photo added</div>
+                )}
+                <div className="pothole-popup__title">
+                  Pothole
+                  {p.isDemo && (
+                    <span
+                      style={{
+                        marginLeft: 6,
+                        fontSize: 10,
+                        fontWeight: 600,
+                        padding: '2px 6px',
+                        borderRadius: 999,
+                        background: '#eee',
+                        color: '#555',
+                        verticalAlign: 'middle',
+                      }}
+                    >
+                      DEMO
+                    </span>
+                  )}
+                </div>
+                {p.roadName && (
+                  <div className="pothole-popup__row">
+                    <span>Road</span>
+                    <span>{p.roadName}</span>
+                  </div>
+                )}
+                {Number.isFinite(p.lengthCm) && Number.isFinite(p.widthCm) && (
+                  <div className="pothole-popup__row">
+                    <span>Size</span>
+                    <span>{p.lengthCm} × {p.widthCm} cm</span>
+                  </div>
+                )}
                 <div className="pothole-popup__row">
                   <span>Depth</span>
                   <span>{Number.isFinite(p.depthCm) ? `${p.depthCm} cm` : '—'}</span>

@@ -188,3 +188,31 @@ Serve over **HTTPS** in production — browsers require a secure context for
 - Data lives in one browser's `localStorage`, so it isn't shared across
   devices — that's the intentional v1 scope; `utils/storage.js` is the single
   seam to swap in a real backend.
+
+## Demo data (fake potholes)
+
+For presentations, the app ships with ~40 **fake** potholes along major
+Patiala roads (Nabha Road, Sirhind Road, Rajpura Road, Sangrur Road,
+Mall Road, Devigarh Road, Bypass, etc.) — see `src/data/demoPotholes.js`.
+
+- On the first visit they load automatically (only if no potholes are saved yet).
+- Each pin is then snapped to the nearest real road via the free OSRM
+  `nearest` API (`src/utils/snapToRoad.js`), and the popup shows the real
+  OpenStreetMap road name plus a **DEMO** tag.
+- Use the **🧪 Load demo data / 🧹 Clear demo data** button on the map to
+  toggle them. Your own reports are never touched.
+- To turn auto-loading off, set `VITE_DEMO_DATA=false` in `.env`.
+
+## Pothole photos
+
+- Clicking a pin shows the pothole photo at the top of the popup (zoomed onto
+  the pothole, marked with a yellow box). Click it to see the full dashcam
+  frame with the box and its size/depth label (Esc or click outside to close).
+- Demo pins use real photos from the `pothole_yolo_v2` dataset: one pin per
+  pothole (55), using the closest frame of each. Files are in
+  `public/demo-potholes/` (`pothole-N.jpg` zoomed, `pothole-N-full.jpg` full
+  frame); size and depth come from the dataset's `manifest.csv` and are listed
+  in `src/data/demoPhotos.js`. Pin *locations* are still demo positions.
+- New reports save the photo from the depth tool's camera/upload step, or an
+  optional photo added on the form. Photos are compressed (~640px JPEG) so
+  they fit in localStorage.

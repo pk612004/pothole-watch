@@ -1,19 +1,36 @@
 import { useState } from 'react';
 import DepthMeasurement from './DepthMeasurement.jsx';
+import { compressImage } from '../utils/compressImage.js';
 import { getSeverityFromDepth, getSeverityMeta, SEVERITY_ORDER } from '../config/severityConfig.js';
 
 export default function PotholeForm({ location, onSave, onCancel }) {
   const [depthCm, setDepthCm] = useState(null);
   const [method, setMethod] = useState(null);
   const [severityOverride, setSeverityOverride] = useState(null);
+  const [photo, setPhoto] = useState(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   const autoSeverity = depthCm != null ? getSeverityFromDepth(depthCm) : null;
   const severity = severityOverride || autoSeverity;
 
-  function handleDepthConfirmed(depth, measurementMethod) {
+  async function handleDepthConfirmed(depth, measurementMethod, imageSrc) {
     setDepthCm(depth);
     setMethod(measurementMethod);
     setSeverityOverride(null);
+    if (imageSrc) {
+      setPhotoBusy(true);
+      setPhoto(await compressImage(imageSrc));
+      setPhotoBusy(false);
+    }
+  }
+
+  async function handlePhotoPick(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    setPhotoBusy(true);
+    setPhoto(await compressImage(file));
+    setPhotoBusy(false);
   }
 
   function handleSave() {
@@ -24,6 +41,7 @@ export default function PotholeForm({ location, onSave, onCancel }) {
       depthCm,
       severity,
       measurementMethod: method,
+      photo,
     });
   }
 
@@ -106,11 +124,36 @@ export default function PotholeForm({ location, onSave, onCancel }) {
           </div>
         )}
 
+        {depthCm != null && (
+          <div className="field-group">
+            <label className="field-label">Pothole photo (shown when the pin is clicked)</label>
+            {photo ? (
+              <div className="photo-field">
+                <img src={photo} alt="Pothole" className="photo-field__img" />
+                <div className="photo-field__actions">
+                  <label className="btn btn-outline">
+                    Change photo
+                    <input type="file" accept="image/*" capture="environment" hidden onChange={handlePhotoPick} />
+                  </label>
+                  <button type="button" className="btn btn-outline" onClick={() => setPhoto(null)}>
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <label className="btn btn-outline btn-block" style={{ justifyContent: 'center' }}>
+                {photoBusy ? 'Processing photo…' : '📷 Add a photo (optional)'}
+                <input type="file" accept="image/*" capture="environment" hidden onChange={handlePhotoPick} />
+              </label>
+            )}
+          </div>
+        )}
+
         <div className="modal__actions">
           <button className="btn btn-outline" onClick={onCancel}>
             Cancel
           </button>
-          <button className="btn btn-primary" disabled={depthCm == null} onClick={handleSave}>
+          <button className="btn btn-primary" disabled={depthCm == null || photoBusy} onClick={handleSave}>
             Save pothole
           </button>
         </div>

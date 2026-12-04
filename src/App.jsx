@@ -11,11 +11,19 @@ import { usePotholes } from './hooks/usePotholes.js';
 
 export default function App() {
   const { position, status, error, locate } = useGeolocation();
-  const { potholes, addPothole, deletePothole, stats, storageError, setStorageError } = usePotholes();
+  const {
+    potholes,
+    addPothole,
+    deletePothole,
+    stats,
+    storageError,
+    setStorageError,
+  } = usePotholes();
 
   const [selectionMode, setSelectionMode] = useState(false);
   const [pendingLocation, setPendingLocation] = useState(null);
   const [flyTarget, setFlyTarget] = useState(null);
+  const [photoView, setPhotoView] = useState(null);
 
   const lastFlownFix = useRef(null);
 
@@ -27,6 +35,14 @@ export default function App() {
     lastFlownFix.current = key;
     setFlyTarget({ latitude: position.latitude, longitude: position.longitude, zoom: 16, key: Date.now() });
   }, [position]);
+
+  // Close the enlarged photo with the Esc key.
+  useEffect(() => {
+    if (!photoView) return;
+    const onKey = (e) => e.key === 'Escape' && setPhotoView(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [photoView]);
 
   function startReportFlow() {
     setSelectionMode(true);
@@ -116,6 +132,7 @@ export default function App() {
           selectionMode={selectionMode}
           onPickLocation={handlePickLocation}
           onDeletePothole={deletePothole}
+          onOpenPhoto={setPhotoView}
           flyTarget={flyTarget}
         />
 
@@ -126,6 +143,26 @@ export default function App() {
           </button>
         </div>
       </div>
+
+      {photoView && (
+        <div className="lightbox" onClick={() => setPhotoView(null)}>
+          <div className="lightbox__inner" onClick={(e) => e.stopPropagation()}>
+            <button className="modal__close lightbox__close" onClick={() => setPhotoView(null)} aria-label="Close">
+              ×
+            </button>
+            <img src={photoView.photoFull || photoView.photo} alt="Pothole" />
+            <div className="lightbox__caption">
+              <strong>{photoView.roadName || 'Pothole'}</strong>
+              {Number.isFinite(photoView.lengthCm) && <span> · {photoView.lengthCm}×{photoView.widthCm} cm</span>}
+              {Number.isFinite(photoView.depthCm) && <span> · {photoView.depthCm} cm deep</span>}
+              <span className={`severity-badge severity-badge--${photoView.severity}`} style={{ marginLeft: 8, textTransform: 'capitalize' }}>
+                {photoView.severity}
+              </span>
+              {photoView.isDemo && <span className="lightbox__demo">Dataset photo · demo location</span>}
+            </div>
+          </div>
+        </div>
+      )}
 
       {pendingLocation && (
         <PotholeForm

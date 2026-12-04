@@ -39,6 +39,25 @@ export function savePotholes(potholes) {
   }
 }
 
+const DEMO_FLAG_KEY = 'pothole-mapper:demo-seeded:v1';
+
+/** True once demo data has been auto-loaded (so we don't re-add it after the user clears it). */
+export function wasDemoSeeded() {
+  try {
+    return window.localStorage.getItem(DEMO_FLAG_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markDemoSeeded() {
+  try {
+    window.localStorage.setItem(DEMO_FLAG_KEY, '1');
+  } catch {
+    /* ignore */
+  }
+}
+
 export function isStorageAvailable() {
   try {
     const testKey = '__storage_test__';

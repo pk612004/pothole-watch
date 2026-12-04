@@ -196,7 +196,7 @@ export default function DepthMeasurement({ onConfirm }) {
 
   function confirmPhotoDepth() {
     if (estimatedDepth == null) return;
-    onConfirm(Number(estimatedDepth.toFixed(1)), 'photo-reference');
+    onConfirm(Number(estimatedDepth.toFixed(1)), 'photo-reference', imageSrc);
   }
 
   function confirmManualDepth() {
